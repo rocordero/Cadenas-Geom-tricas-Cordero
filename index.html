@@ -23,6 +23,8 @@
     <div class="header-actions">
       <button id="btn-sortear" type="button" class="btn secondary">Sortear roles al azar</button>
       <button id="btn-generar" type="button" class="btn primary">Generar diseño</button>
+      <button id="btn-guardar-png" type="button" class="btn secondary">Guardar PNG</button>
+      <button id="btn-guardar-diseno" type="button" class="btn secondary">Guardar diseño</button>
     </div>
   </header>
 
@@ -64,6 +66,20 @@
       <section class="group">
         <h2>Parámetros (Constante / Variable)</h2>
         <div id="controles-parametros" class="params-list"></div>
+      </section>
+
+      <section class="group">
+        <div class="saved-header">
+          <h2>Diseños guardados</h2>
+          <div class="saved-io">
+            <button id="btn-exportar-json" type="button" class="mini-btn" title="Descargar JSON">JSON</button>
+            <label class="mini-btn" title="Cargar JSON">
+              Importar
+              <input id="input-importar-json" type="file" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="lista-guardados" class="saved-list"></div>
       </section>
     </aside>
 
