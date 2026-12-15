@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadenas de Circunferencias y Esferas 3D — Cordero</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Cadenas Geométricas 2D / 3D</h1>
+      <p class="esquema">a:_____ &nbsp; b:______ &nbsp; r1:_____ &nbsp; beta:_______ &nbsp; P:_______ &nbsp; n:_______</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-sortear" type="button" class="btn secondary">Sortear roles al azar</button>
+      <button id="btn-generar" type="button" class="btn primary">Generar diseño</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section class="group">
+        <h2>Vista y estilo</h2>
+        <label class="row">
+          <span>Modo</span>
+          <select id="modo-vista">
+            <option value="3d" selected>3D — Esferas (sin ejes)</option>
+            <option value="2d">2D — Circunferencias</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Familias</span>
+          <input id="num-familias" type="number" min="1" max="20" step="1" value="7" />
+        </label>
+        <label class="row">
+          <span>Paleta</span>
+          <select id="paleta">
+            <option value="plasma" selected>Plasma</option>
+            <option value="viridis">Viridis</option>
+            <option value="magma">Magma</option>
+            <option value="cool">Cool</option>
+          </select>
+        </label>
+        <label class="row">
+          <span>Opacidad</span>
+          <input id="opacidad" type="range" min="0.12" max="0.85" step="0.02" value="0.38" />
+          <span id="opacidad-val" class="mono">0.38</span>
+        </label>
+        <label class="row">
+          <span>Semilla</span>
+          <input id="semilla" type="text" placeholder="Aleatoria" />
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>Parámetros (Constante / Variable)</h2>
+        <div id="controles-parametros" class="params-list"></div>
+      </section>
+    </aside>
+
+    <section class="canvas-area">
+      <div id="escena-3d" class="viewer"></div>
+      <canvas id="escena-2d" class="viewer hidden"></canvas>
+      <div id="resumen-diseno" class="resumen mono"></div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
