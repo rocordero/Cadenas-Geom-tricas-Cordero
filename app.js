@@ -17,6 +17,9 @@ const PALETAS = {
   cool: ["#00ffff", "#2ad4ff", "#55aaff", "#8080ff", "#aa55ff", "#d42aff", "#ff00ff"],
 };
 
+const STORAGE_KEY = "cordero_disenos_guardados_v1";
+let ultimaSemilla = null;
+
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -265,7 +268,7 @@ function iniciar3D() {
   camera3d = new THREE.PerspectiveCamera(45, w / h, 0.1, 500);
   camera3d.position.set(0, 0, 14);
 
-  renderer3d = new THREE.WebGLRenderer({ antialias: true });
+  renderer3d = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer3d.setSize(w, h);
   renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   escena3dEl.innerHTML = "";
@@ -343,8 +346,10 @@ function renderizarTodo() {
 
   const semillaRaw = document.getElementById("semilla").value.trim();
   const semilla = semillaRaw !== "" ? Number(semillaRaw) || [...semillaRaw].reduce((acc, ch) => acc + ch.charCodeAt(0) * 31, 0) : Math.floor(Math.random() * 1e9);
-  const rng = mulberry32(semilla);
+  ultimaSemilla = semilla;
+  document.getElementById("semilla").value = String(semilla);
 
+  const rng = mulberry32(semilla);
   const cfg = leerConfiguracion();
   const familias = generarFamilias(cfg, numFamilias, rng);
 
@@ -360,6 +365,114 @@ function renderizarTodo() {
     escena3dEl.classList.add("hidden");
     canvas2dEl.classList.remove("hidden");
     dibujar2D(familias, paleta, opacidad);
+  }
+}
+
+function obtenerDataUrlActual() {
+  const modo = document.getElementById("modo-vista").value;
+  if (modo === "3d") {
+    if (!renderer3d) return "";
+    renderer3d.render(scene3d, camera3d);
+    return renderer3d.domElement.toDataURL("image/png");
+  }
+  return canvas2dEl.toDataURL("image/png");
+}
+
+function guardarPng() {
+  const modo = document.getElementById("modo-vista").value;
+  const semilla = ultimaSemilla ?? "diseno";
+  const dataUrl = obtenerDataUrlActual();
+  if (!dataUrl) return;
+
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = `cordero_${modo}_semilla_${semilla}.png`;
+  link.click();
+}
+
+function leerGuardados() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function escribirGuardados(lista) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+}
+
+function capturarEstadoActual() {
+  const cfg = leerConfiguracion();
+  return {
+    id: `${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    fecha: new Date().toLocaleString(),
+    modo: document.getElementById("modo-vista").value,
+    numFamilias: clamp(parseInt(document.getElementById("num-familias").value, 10) || 7, 1, 20),
+    paleta: document.getElementById("paleta").value,
+    opacidad: parseFloat(opacidadInput.value),
+    semilla: ultimaSemilla,
+    cfg,
+    miniatura: obtenerDataUrlActual(),
+  };
+}
+
+function aplicarEstadoGuardado(item) {
+  document.getElementById("modo-vista").value = item.modo || "3d";
+  document.getElementById("num-familias").value = item.numFamilias || 7;
+  document.getElementById("paleta").value = item.paleta || "plasma";
+  opacidadInput.value = item.opacidad ?? 0.38;
+  document.getElementById("semilla").value = item.semilla ?? "";
+
+  for (const def of PARAM_DEFS) {
+    const p = item.cfg?.[def.key];
+    if (!p) continue;
+    contenedorParams.querySelector(`[data-role="${def.key}"]`).value = p.rol;
+    contenedorParams.querySelector(`[data-val="${def.key}"]`).value = p.valor;
+    contenedorParams.querySelector(`[data-vel="${def.key}"]`).value = p.vel;
+  }
+
+  renderizarTodo();
+}
+
+function renderizarGuardados() {
+  const listaEl = document.getElementById("lista-guardados");
+  const guardados = leerGuardados();
+  listaEl.innerHTML = "";
+
+  if (guardados.length === 0) {
+    listaEl.innerHTML = `<p class="saved-empty">Aún no has guardado diseños. Usa "Guardar diseño" para conservar los que más te gusten.</p>`;
+    return;
+  }
+
+  for (const item of guardados) {
+    const card = document.createElement("div");
+    card.className = "saved-card";
+
+    const fijos = PARAM_DEFS.filter((d) => item.cfg?.[d.key]?.rol === "const").map((d) => d.key);
+    const vars = PARAM_DEFS.filter((d) => item.cfg?.[d.key]?.rol === "var").map((d) => d.key);
+
+    card.innerHTML = `
+      <img class="saved-thumb" src="${item.miniatura || ""}" alt="Vista previa" />
+      <div class="saved-meta">
+        <div class="saved-title">${(item.modo || "3d").toUpperCase()} · Semilla ${item.semilla ?? "-"}</div>
+        <div class="saved-sub">C: ${fijos.join(",") || "-"} | V: ${vars.join(",") || "-"}</div>
+        <div class="saved-actions">
+          <button type="button" class="btn-cargar">Cargar</button>
+          <button type="button" class="btn-del">Borrar</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector(".btn-cargar").addEventListener("click", () => aplicarEstadoGuardado(item));
+    card.querySelector(".btn-del").addEventListener("click", () => {
+      const filtrados = leerGuardados().filter((g) => g.id !== item.id);
+      escribirGuardados(filtrados);
+      renderizarGuardados();
+    });
+
+    listaEl.appendChild(card);
   }
 }
 
@@ -381,9 +494,46 @@ document.getElementById("btn-sortear").addEventListener("click", () => {
   sortearRolesAlAzar(Math.random);
   renderizarTodo();
 });
+document.getElementById("btn-guardar-png").addEventListener("click", guardarPng);
+document.getElementById("btn-guardar-diseno").addEventListener("click", () => {
+  const estado = capturarEstadoActual();
+  const actual = leerGuardados();
+  actual.unshift(estado);
+  escribirGuardados(actual.slice(0, 30));
+  renderizarGuardados();
+});
+document.getElementById("btn-exportar-json").addEventListener("click", () => {
+  const data = leerGuardados();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "disenos_cordero_favoritos.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById("input-importar-json").addEventListener("change", (ev) => {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const importados = JSON.parse(String(reader.result));
+      if (!Array.isArray(importados)) return;
+      const combinados = [...importados, ...leerGuardados()];
+      escribirGuardados(combinados.slice(0, 30));
+      renderizarGuardados();
+    } catch {
+      alert("El archivo JSON no tiene un formato válido.");
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+});
 opacidadInput.addEventListener("input", renderizarTodo);
 document.getElementById("modo-vista").addEventListener("change", renderizarTodo);
 document.getElementById("paleta").addEventListener("change", renderizarTodo);
 
 construirControles();
 renderizarTodo();
+renderizarGuardados();
